@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Generador de Juegos de Erasto</title>
+    <style>
+        /* ESTILOS PARA LA PANTALLA (Modo Oscuro Moderno) */
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .no-print {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 400px;
+            margin: 0 auto 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        button {
+            background: #3700b3;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            margin: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 80%;
+        }
+        button:hover { background: #4a00e0; }
+
+        /* EL ÁREA DEL JUEGO (La "Hoja") */
+        #game-board {
+            background: white;
+            color: black;
+            width: 210mm; /* Ancho A4/Carta aproximado */
+            height: 280mm;
+            margin: 0 auto;
+            position: relative;
+            border: 1px solid #333;
+            overflow: hidden;
+            display: none; /* Se oculta hasta que generas algo */
+        }
+
+        /* ESTILOS PARA LA IMPRESIÓN */
+        @media print {
+            .no-print { display: none; } /* Oculta botones al imprimir */
+            body { background: white; padding: 0; }
+            #game-board {
+                display: block !important;
+                border: none;
+                width: 100%;
+                height: 100%;
+            }
+        }
+
+        .simbolo { position: absolute; cursor: default; user-select: none; }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <h1>🎮 Generador Pro</h1>
+        <p>Selecciona un juego para visualizarlo y luego presiona Ctrl+P o Imprimir.</p>
+        <button onclick="generarBusqueda()">1. Búsqueda del Tesoro</button>
+        <button onclick="generarTripas()">2. Tripas de Gato</button>
+        <button onclick="window.print()" style="background: #03dac6; color: black;">🖨️ IMPRIMIR HOJA</button>
+    </div>
+
+    <div id="game-board"></div>
+
+    <script>
+        const board = document.getElementById('game-board');
+
+        function limpiar() {
+            board.innerHTML = '';
+            board.style.display = 'block';
+        }
+
+        function generarBusqueda() {
+            limpiar();
+            const iconos = ["⭐", "❤️", "☀️", "🌈", "🍀", "💎", "🍎", "🚗"];
+            const letras = "ABCDEFGHIJKLMN123456789";
+            
+            for (let i = 0; i < 400; i++) {
+                const span = document.createElement('span');
+                span.className = 'simbolo';
+                const esIcono = Math.random() > 0.85;
+                span.innerText = esIcono ? iconos[Math.floor(Math.random()*iconos.length)] : letras[Math.floor(Math.random()*letras.length)];
+                
+                // Posicionamiento aleatorio en la "hoja"
+                span.style.left = Math.random() * 95 + "%";
+                span.style.top = Math.random() * 95 + "%";
+                span.style.fontSize = (Math.random() * 15 + 12) + "px";
+                board.appendChild(span);
+            }
+        }
+
+        function generarTripas() {
+            limpiar();
+            const parejas = ["🐱", "🐶", "🐹", "🐰", "🦊", "🐻", "🐼", "🦁", "🐸", "🐷"];
+            parejas.forEach(emoji => {
+                for(let i=0; i<2; i++) {
+                    const span = document.createElement('span');
+                    span.className = 'simbolo';
+                    span.innerText = emoji;
+                    span.style.left = Math.random() * 90 + "%";
+                    span.style.top = Math.random() * 90 + "%";
+                    span.style.fontSize = "30px";
+                    board.appendChild(span);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
