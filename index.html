@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Generador de Juegos de Erasto</title>
     <style>
-        /* ESTILOS DE INTERFAZ */
         :root {
             --bg: #121212;
             --card: #1e1e1e;
@@ -50,26 +49,29 @@
 
         .btn-print { background: #cf6679; margin-top: 15px; }
 
-        /* VISTA PREVIA EN PANTALLA */
         #game-board {
             background: white;
             width: 210mm; 
-            height: 279mm; /* Proporción Carta */
+            height: 279mm;
             display: none;
-            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            overflow: hidden; /* Evita que cualquier pixel extra cree otra hoja */
         }
 
         #game-board img {
             width: 100%;
             height: 100%;
             object-fit: contain;
+            display: block;
         }
 
-        /* AJUSTES CRÍTICOS DE IMPRESIÓN */
         @media print {
             @page {
                 size: letter;
-                margin: 0; /* Elimina encabezados y pies de página */
+                margin: 0;
+            }
+            html, body {
+                height: 100%;
+                overflow: hidden; /* Bloquea la creación de segundas páginas */
             }
             .no-print { display: none; }
             body { background: white; padding: 0; margin: 0; }
@@ -77,13 +79,12 @@
                 display: block !important;
                 width: 100vw;
                 height: 100vh;
-                box-shadow: none;
+                margin: 0;
+                padding: 0;
             }
             #game-board img {
-                max-width: 92%; /* Margen de seguridad para la impresora */
-                max-height: 92%;
-                margin: auto;
-                display: block;
+                max-width: 100%;
+                max-height: 100%;
             }
         }
     </style>
@@ -91,14 +92,14 @@
 <body>
 
     <div class="no-print">
-        <h1 style="color: var(--accent);">🎮 Generador de Juegos</h1>
-        <p>Genera el juego y usa el botón rojo.</p>
+        <h1 style="color: var(--accent);">🎮 Generador Pro v2</h1>
+        <p>Con sistema anti-colisión de emojis.</p>
         
         <button onclick="generarJuego('busqueda')">🔍 Búsqueda del Tesoro</button>
         <button onclick="generarJuego('tripas')">🐱 Tripas de Gato</button>
         <button onclick="generarJuego('duo')">🏁 Carrera (2 Jugadores)</button>
         
-        <button class="btn-print" onclick="window.print()">🖨️ IMPRIMIR HOJA CARTA</button>
+        <button class="btn-print" onclick="window.print()">🖨️ IMPRIMIR HOJA</button>
     </div>
 
     <div id="game-board"></div>
@@ -106,68 +107,99 @@
     <script>
         function generarJuego(tipo) {
             const board = document.getElementById('game-board');
-            board.innerHTML = '<p style="color:black; padding:40px;">Calibrando imagen...</p>';
+            board.innerHTML = '';
             board.style.display = 'block';
 
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
-            
-            // Resolución para Hoja Carta a 300 DPI
             canvas.width = 2550; 
             canvas.height = 3300;
             
             ctx.fillStyle = "white";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // Márgenes de seguridad (Padding)
             const margin = 200;
             const drawWidth = canvas.width - (margin * 2);
             const drawHeight = canvas.height - (margin * 2);
+            
+            // Registro de posiciones para evitar colisiones
+            const posicionesOcupadas = [];
+
+            function esPosicionValida(x, y, radio) {
+                for (let pos of posicionesOcupadas) {
+                    const dx = x - pos.x;
+                    const dy = y - pos.y;
+                    const distancia = Math.sqrt(dx * dx + dy * dy);
+                    if (distancia < radio) return false;
+                }
+                return true;
+            }
+
+            function colocarElemento(callback, radioColision, intentosMax = 50) {
+                for (let i = 0; i < intentosMax; i++) {
+                    const x = Math.random() * drawWidth + margin;
+                    const y = Math.random() * drawHeight + margin;
+                    if (esPosicionValida(x, y, radioColision)) {
+                        callback(x, y);
+                        posicionesOcupadas.push({x, y});
+                        return true;
+                    }
+                }
+                return false;
+            }
 
             if (tipo === 'busqueda') {
                 const iconos = ["⭐", "❤️", "☀️", "🌈", "🍀", "💎", "🍎", "🚗", "🌸", "🐳"];
                 const letras = "ABCDEFGHIJKLMNPQRSTUVWXYZ123456789";
-                ctx.fillStyle = "black";
                 
-                for (let i = 0; i < 450; i++) {
+                for (let i = 0; i < 350; i++) { // Reducido un poco para asegurar espacio
                     const esIcono = Math.random() > 0.90;
                     const txt = esIcono ? iconos[Math.floor(Math.random()*iconos.length)] : letras[Math.floor(Math.random()*letras.length)];
-                    ctx.font = `${Math.random() * 35 + 45}px Arial`;
-                    ctx.fillText(txt, Math.random() * drawWidth + margin, Math.random() * drawHeight + margin);
+                    const fontSize = Math.random() * 30 + 50;
+                    
+                    colocarElemento((x, y) => {
+                        ctx.fillStyle = "black";
+                        ctx.font = `${fontSize}px Arial`;
+                        ctx.fillText(txt, x, y);
+                    }, fontSize * 1.2); 
                 }
             } 
             else if (tipo === 'tripas') {
-                const parejas = ["🐱", "🐶", "🐹", "🐰", "🦊", "🐻", "🐼", "🦁", "🐸", "🐷", "🦄", "🐙"];
-                ctx.font = "110px Arial";
+                const parejas = ["🐱", "🐶", "🐹", "🐰", "🦊", "🐻", "🐼", "🦁", "🐸", "🐷", "🦄", "🐙", "🐢", "🐧"];
                 parejas.forEach(emoji => {
                     for(let i=0; i<2; i++) {
-                        ctx.fillText(emoji, Math.random() * (drawWidth - 100) + margin, Math.random() * (drawHeight - 100) + margin);
+                        colocarElemento((x, y) => {
+                            ctx.font = "110px Arial";
+                            ctx.fillText(emoji, x, y);
+                        }, 180); // Radio de seguridad generoso
                     }
                 });
             }
             else if (tipo === 'duo') {
                 ctx.fillStyle = "black";
                 ctx.font = "bold 70px Arial";
-                ctx.fillText("Carrera de Obstáculos (Azul vs Rojo)", margin, margin - 50);
+                ctx.fillText("Carrera de Obstáculos", margin, margin - 50);
                 
-                for (let i = 0; i < 22; i++) {
-                    // Jugador 1
-                    ctx.strokeStyle = "blue";
-                    ctx.lineWidth = 10;
-                    ctx.beginPath();
-                    ctx.arc(Math.random() * drawWidth + margin, Math.random() * drawHeight + margin, 45, 0, Math.PI * 2);
-                    ctx.stroke();
+                for (let i = 0; i < 20; i++) {
+                    colocarElemento((x, y) => {
+                        ctx.strokeStyle = "blue";
+                        ctx.lineWidth = 10;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 45, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }, 120);
 
-                    // Jugador 2
-                    ctx.strokeStyle = "red";
-                    ctx.strokeRect(Math.random() * drawWidth + margin, Math.random() * drawHeight + margin, 90, 90);
+                    colocarElemento((x, y) => {
+                        ctx.strokeStyle = "red";
+                        ctx.lineWidth = 10;
+                        ctx.strokeRect(x, y, 90, 90);
+                    }, 120);
                 }
             }
 
             const img = new Image();
             img.src = canvas.toDataURL("image/png");
             img.onload = () => {
-                board.innerHTML = '';
                 board.appendChild(img);
             };
         }
